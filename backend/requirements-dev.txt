@@ -1,0 +1,5 @@
+# 开发/测试依赖（生产部署只需 requirements.txt）
+-r requirements.txt
+
+# 测试
+pytest==9.1.1

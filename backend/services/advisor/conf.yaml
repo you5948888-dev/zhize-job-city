@@ -1,0 +1,13 @@
+# LLM 配置：conf.yaml 打底，.env 中的 BASIC_MODEL__<key> 优先级更高。
+# 实际生效值来自主项目 settings 的 DEEPSEEK_*（见 config.py 的 _BRIDGE_MAP），
+# 这里的 base_url / model / api_key 只是缺省兜底。
+BASIC_MODEL:
+  base_url: "https://api.deepseek.com/v1"
+  model: "deepseek-flash"
+  api_key: "placeholder-put-real-key-in-.env"
+  max_retries: 3
+  # 输出上限：报告要点/详细分析需要较长输出；
+  # deepseek-flash 是推理模型，思考过程也计入上限，给小了正文会被截断
+  max_tokens: 3000
+  # 单次请求超时（秒）：内网网关曾出现 504 后挂满 60s 的情况
+  timeout: 120

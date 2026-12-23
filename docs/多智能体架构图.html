@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>智择 ZhiZe · 多智能体板块架构图</title>
+<style>
+  :root {
+    --ink: #1b2430;
+    --ink-2: #4a5a6a;
+    --line: #e2e8ef;
+    --bg: #f5f7fa;
+    --card: #ffffff;
+    --accent: #2b6cb0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 28px 20px 60px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    line-height: 1.6;
+  }
+  header {
+    max-width: 1180px;
+    margin: 0 auto 22px;
+  }
+  header h1 {
+    font-size: 24px;
+    margin: 0 0 6px;
+  }
+  header p {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 14px;
+  }
+  nav {
+    max-width: 1180px;
+    margin: 0 auto 24px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  nav a {
+    font-size: 13px;
+    color: var(--accent);
+    text-decoration: none;
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 999px;
+    padding: 4px 12px;
+  }
+  nav a:hover { border-color: var(--accent); }
+  main { max-width: 1360px; margin: 0 auto; }
+  section.card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 20px 22px 26px;
+    margin-bottom: 22px;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  }
+  section.card h2 {
+    font-size: 17px;
+    margin: 0 0 4px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--accent);
+    display: inline-block;
+  }
+  section.card .lead {
+    margin: 10px 0 16px;
+    color: var(--ink-2);
+    font-size: 13.5px;
+  }
+  .canvas {
+    display: flex;
+    justify-content: center;
+    overflow-x: auto;
+    padding: 6px 0;
+  }
+  .canvas svg { max-width: 100%; height: auto; }
+  .err {
+    color: #b42318;
+    font-size: 13px;
+    white-space: pre-wrap;
+    background: #fff5f5;
+    border: 1px solid #fecdca;
+    border-radius: 8px;
+    padding: 10px;
+    width: 100%;
+  }
+  footer {
+    max-width: 1180px;
+    margin: 30px auto 0;
+    color: #94a3b8;
+    font-size: 12.5px;
+  }
+  @media print {
+    body { background: #fff; padding: 0; }
+    nav { display: none; }
+    section.card {
+      box-shadow: none;
+      border: none;
+      page-break-after: always;
+      break-after: page;
+      padding: 10px 0;
+    }
+    section.card:last-of-type { page-break-after: auto; break-after: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>智择 ZhiZe · 多智能体板块架构图</h1>
+  <p>LangGraph 编排 · 两城择居研究 · 全部节点与边均对应 <code>backend/services/advisor/</code> 实际代码</p>
+</header>
+
+<nav id="nav"></nav>
+
+<main id="main"></main>
+
+<footer>
+  讲解文字见 <code>docs/多智能体架构与流程图.md</code>；本页需联网加载 Mermaid CDN，离线请直接看 Markdown 源。
+</footer>
+
+<!-- ===== 图源码：用 text/plain 存放，避免 HTML 解析破坏 Mermaid 语法 ===== -->
+<script type="text/plain" class="mermaid-src" data-title="图 0 · 系统全景：多智能体在四段决策链中的位置">
+flowchart TB
+    subgraph FE["前端 Vue 3 + Element Plus + ECharts"]
+        F1["岗位列表 / 统计看板"]
+        F2["AI 对话（RAG / Agent 双模式）"]
+        F3["简历匹配与优化"]
+        F4["城市择居 CityResearch"]
+    end
+
+    subgraph API["API 层（FastAPI，业务路由统一挂 /api）"]
+        A1["/api/jobs · /api/jobs/stats"]
+        A2["/api/chat（SSE 流式）"]
+        A3["/api/resume · /api/resume-analysis"]
+        A4["/api/advisor/research（SSE 流式）"]
+    end
+
+    subgraph SVC["服务层"]
+        S1["job_service 筛选 / 统计"]
+        S2["RAG 混合检索 + BGE 精排"]
+        S3["agent_service Function Calling"]
+        S4["advisor LangGraph 多智能体"]
+        S5["crawlers 6 平台采集"]
+    end
+
+    subgraph DATA["数据与外部依赖"]
+        D1[("MySQL 8.0 jobs / users / research_reports")]
+        D2[("ChromaDB 1024 维中文向量")]
+        D3["BGE 服务 embeddings / rerank"]
+        D4["LLM Provider DeepSeek / MiMo / Qwen"]
+        D5["Tavily 搜索"]
+    end
+
+    F1 --> A1 --> S1 --> D1
+    F2 --> A2 --> S2 --> D2
+    S2 --> D3
+    A2 --> S3 --> D1
+    F3 --> A3 --> D4
+    F4 --> A4 --> S4
+    S5 --> D1
+    S4 --> D1
+    S4 --> D4
+    S4 --> D5
+</script>
+
+<script type="text/plain" class="mermaid-src" data-title="图 1 · 图结构：9 节点、3 个条件边、1 根重做回边">
+flowchart TD
+    START(["START"]) --> R["router 意图分流 chat / research"]
+    R -->|"intent = chat"| CHAT["chat 直接回一句话"]
+    CHAT --> E1(["END"])
+
+    R -->|"intent = research"| PL["planner 固定 4 步计划"]
+    PL --> RV["review 人工审核（Web 端固定关闭）"]
+    RV --> PK["pick 选第一个 status 不是 done 的步骤"]
+
+    PK -->|"step_type = search"| RS["research 按 target 分发到 job / rent / living"]
+    PK -->|"step_type = calc"| CA["calc 纯代码算可支配收入"]
+    PK -->|"current_step = -1 全部完成"| RP["report 代码渲染 + 两段 LLM"]
+
+    RS --> QC["qcheck 规则质量分"]
+    QC -->|"分数过低且 retry 未耗尽"| RS
+    QC -->|"通过 或 重做次数耗尽"| PK
+
+    CA --> PK
+    RP --> E2(["END"])
+</script>
+
+<script type="text/plain" class="mermaid-src" data-title="图 2 · 一次研究的时序：SSE 四种事件">
+sequenceDiagram
+    autonumber
+    participant U as 用户
+    participant V as CityResearch.vue
+    participant A as POST /api/advisor/research
+    participant G as LangGraph graph.stream
+    participant N as 节点 / 专职 Agent
+    participant DB as MySQL research_reports
+
+    U->>V: 输入「做后端开发，去杭州还是郑州」
+    V->>A: fetch + Bearer token
+    A->>A: 用户级并发锁（同一用户只允许 1 个任务）
+    A-->>V: 401 / 429 直接返回，不进图
+    A->>G: stream 初始 state，recursion_limit = 50
+
+    loop 每推进一个节点，产出一份完整快照
+        G->>N: 执行节点
+        N-->>G: 返回增量字段，经 reducer 合并进 State
+        G-->>A: 快照
+        A-->>V: type=progress（current_step 变化时才推）
+    end
+
+    Note over A,V: 闲聊分流：type=intent，直接 return，不进研究流程
+    A->>DB: save_report（内部吞异常，失败返回 None）
+    A-->>V: type=done（report_id / report / citations / 结构化明细）
+    Note over A: finally 释放并发锁：正常完成、闲聊、异常、客户端断开都会走到
+</script>
+
+<script type="text/plain" class="mermaid-src" data-title="图 3 · 步骤 1：岗位采集的四级数据链">
+flowchart TD
+    S(["目标：每座城市至少 2 条可用岗位"]) --> L0{"第 0 层 本地爬虫库有货吗"}
+    L0 -->|"命中 >= 2 条"| OK0["直接使用：结构化、已清洗、带原文链接<br/>source = jobdb"]
+    L0 -->|"不足"| SW["搜索层：4 条 query<br/>Tavily，每 query 最多 8 条"]
+
+    SW --> L1["第 1 层 严格抽取<br/>LLM 只能回引 [n]，URL 由代码按编号回填"]
+    L1 --> C1{"仍不足 2 条"}
+    C1 -->|"不足"| L2["第 2 层 宽召回<br/>允许薪资统计页样本，company 记占位，标 is_estimated"]
+    C1 -->|"已达标"| OK1["达标"]
+    L2 --> C2{"仍不足 2 条"}
+    C2 -->|"不足"| L3["第 3 层 LLM 估值<br/>整批 is_estimated = true"]
+    C2 -->|"已达标"| OK2["达标"]
+
+    L3 --> SK["技能补全：缺 skills 且非占位公司的岗位<br/>逐条补搜 + 一次批量抽取"]
+    OK1 --> SK
+    OK2 --> SK
+    OK0 --> SK
+    SK --> OUT["每城保留 3 条 + 生成 citations"]
+</script>
+
+<script type="text/plain" class="mermaid-src" data-title="图 4 · 步骤 2/3：成本采集与城市等级先验降级">
+flowchart TD
+    Q["两城并行，max_workers = 2<br/>每城 3 条 query"] --> MS["multi_search：按 url 去重合并"]
+    MS --> EX["LLM 抽取 1~3 个候选值<br/>每个值必须带 source_index"]
+    EX --> VL{"候选值落在<br/>该城市该项目的先验区间内"}
+    VL -->|"至少 1 个有效"| MED["取中位数（10 元取整）<br/>来源链接取最接近中位数的那条"]
+    VL -->|"全部越界或没有候选"| PRI["城市等级先验中位数<br/>标 estimated = true"]
+
+    MED --> SET["写回 CityCost：只填本步骤负责的字段"]
+    PRI --> SET
+    SET --> NEXT["下一城 / 下一步"]
+</script>
+
+<script type="text/plain" class="mermaid-src" data-title="图 5 · 状态合并：没有 reducer 会静默丢数据">
+flowchart TB
+    W["两城并行写入同一份 State"] --> Q{"该字段有 reducer 吗"}
+
+    Q -->|"没有"| B1["后写整体覆盖"]
+    B1 --> B2["先完成城市的采集结果被抹掉"]
+    B2 --> B3["不报错、不抛异常<br/>只表现为报告里少一座城市"]
+
+    Q -->|"有"| G["按数据类型分别定义合并语义"]
+    G --> G1["costs：字段级合并<br/>rent 与 living 互不清零"]
+    G --> G2["jobs：按城市整批替换<br/>重做即换一批，不与旧样本混算"]
+    G --> G3["incomes：按城市覆盖"]
+    G --> G4["citations：按 url 去重追加"]
+</script>
+
+<script type="text/plain" class="mermaid-src" data-title="图 6 · 质量把关与重做：唯一的环">
+flowchart TD
+    ST["步骤产出写回 State"] --> SC["score_step：规则打分，不用 LLM"]
+    SC --> T{"step.target"}
+    T -->|"job"| F1["0.4 × 覆盖度<br/>+ 0.35 × 完整度<br/>+ 0.25 × 真实度"]
+    T -->|"rent / living"| F2["0.5 × 覆盖度<br/>+ 0.5 × 真实度"]
+    T -->|"calc"| F3["恒为 1.0（确定性结果无需评估）"]
+
+    F1 --> D{"低于阈值 0.6<br/>且 retry 小于 2"}
+    F2 --> D
+    D -->|"是"| RE["retry + 1，状态保持 pending<br/>回 research 重做同一步"]
+    D -->|"否，达标"| DN["status = done，回 pick 取下一步"]
+    D -->|"分数低但重做已耗尽"| DN2["保留当前结果，强制 done<br/>否则 pick 会一直选中它，死循环"]
+</script>
+
+<script type="text/plain" class="mermaid-src" data-title="图 7 · 数据模型：报告正文与结构化明细分开存">
+erDiagram
+    USERS ||--o{ RESEARCH_REPORTS : "一对多，按 user_id 隔离"
+
+    USERS {
+        int id PK
+        varchar username
+        varchar role
+    }
+
+    RESEARCH_REPORTS {
+        int id PK
+        int user_id FK
+        varchar question
+        varchar job
+        varchar city_a
+        varchar city_b
+        text report
+        json incomes
+        json costs
+        json jobs
+        json citations
+        int duration_ms
+        datetime created_at
+    }
+</script>
+
+<script type="text/plain" class="mermaid-src" data-title="图 8 · 运行时并发与限流：钱和线程都在这里">
+flowchart LR
+    REQ["POST /research<br/>def 路由 → 线程池执行"] --> LOCK{"用户级锁<br/>_running_users"}
+    LOCK -->|"该用户已有任务"| R429["429：已有一个研究任务在进行中"]
+    LOCK -->|"获取成功"| GEN["event_stream 生成器<br/>长时间占住 1 个线程池线程"]
+    GEN --> CITIES["map_cities<br/>2 线程并行两城"]
+    CITIES --> DBJ["jobdb：全局单连接 + threading.Lock<br/>pymysql 连接不是线程安全的"]
+    GEN --> LLM["ChatOpenAI.invoke 同步调用<br/>timeout 120s / max_retries 3"]
+    GEN -->|"finally：任何退出路径"| REL["释放锁"]
+</script>
+
+<script type="text/plain" class="mermaid-src" data-title="图 9 · 演进时间线：这段代码不是一次写对的">
+flowchart LR
+    V1["v2.1.12<br/>CLI 并入主系统<br/>单次研究 693 秒"] --> V2["v2.1.18<br/>显式 reducer + 两城并行<br/>耗时减半"]
+    V2 --> V3["v2.2.1<br/>内网 Qwen 换 DeepSeek<br/>693s 到 189s，504 重试归零"]
+    V3 --> V4["v2.4.0<br/>报告落库 + 城市名归一<br/>主数据审计 + 编排 mock 测试"]
+    V4 --> V5["v2.4.1<br/>文档口径与版本号统一"]
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(async function () {
+  const sources = Array.from(document.querySelectorAll('script.mermaid-src'));
+  const main = document.getElementById('main');
+  const nav = document.getElementById('nav');
+
+  if (typeof mermaid === 'undefined') {
+    main.innerHTML = '<section class="card"><div class="err">Mermaid CDN 加载失败（可能离线）。' +
+      '请直接查看 docs/多智能体架构与流程图.md。</div></section>';
+    return;
+  }
+
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: 'default',
+    securityLevel: 'loose',
+    fontFamily: '"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif',
+    themeVariables: { fontSize: '15px' },
+    flowchart: { htmlLabels: true, curve: 'basis', padding: 14, nodeSpacing: 40, rankSpacing: 52 },
+    sequence: { mirrorActors: false, wrap: true, actorFontSize: 14, messageFontSize: 14 }
+  });
+
+  for (let i = 0; i < sources.length; i++) {
+    const title = sources[i].getAttribute('data-title') || ('图 ' + i);
+    const anchor = 'fig-' + i;
+
+    const card = document.createElement('section');
+    card.className = 'card';
+    card.id = anchor;
+    card.innerHTML = '<h2>' + title + '</h2><p class="lead">' +
+      '讲解要点见 docs/多智能体架构与流程图.md 对应章节</p><div class="canvas" id="canvas-' + i + '"></div>';
+    main.appendChild(card);
+
+    const link = document.createElement('a');
+    link.href = '#' + anchor;
+    link.textContent = title.split('·')[0].trim() + ' ' + (title.split('·')[1] || '').trim();
+    nav.appendChild(link);
+
+    const canvas = card.querySelector('.canvas');
+    try {
+      const { svg } = await mermaid.render('mermaid-svg-' + i, sources[i].textContent.trim());
+      canvas.innerHTML = svg;
+    } catch (err) {
+      canvas.innerHTML = '<div class="err">渲染失败：' + (err && err.message ? err.message : err) + '</div>';
+    }
+  }
+})();
+</script>
+</body>
+</html>

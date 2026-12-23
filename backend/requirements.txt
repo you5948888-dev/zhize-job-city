@@ -1,0 +1,102 @@
+# ============================================================================
+# 智择 ZhiZe · 后端依赖清单
+#
+# 环境：Python 3.10+（当前实测 3.12）。在 backend/ 目录下执行安装，
+#       requirements.txt 就在这个目录 —— 在仓库根目录写 `-r requirements.txt` 会找不到文件。
+#   Windows:     ..\.venv\Scripts\python.exe -m pip install -r requirements.txt
+#   Linux/macOS: ../.venv/bin/python -m pip install -r requirements.txt
+#
+# 装完必须自检：本项目大量依赖写在函数内部做延迟 import，缺包不会在启动时报错，
+# 只会等用户真正用到那个功能才炸（踩过：pypdf / python-docx 缺失，启动和 200+ 测试全绿）：
+#   python -c "import fastapi,pymysql,chromadb,tavily,pypdf,docx,jieba,bs4,pandas,playwright; print('deps OK')"
+#
+# 版本策略：全部固定版本（==）。本项目跑在答辩/演示环境，一次 pip 自动升级就可能改掉
+# passlib↔bcrypt、playwright↔stealth 这类隐蔽的兼容关系，宁可锁死也不要"意外的最新版"。
+# 只有必须跟随上游、且向后兼容的包才用 >=，并在注释里写明下限原因。
+# ============================================================================
+
+# ---------------------------------------------------------------- Web 框架 --
+fastapi==0.115.0
+uvicorn[standard]==0.30.0
+python-dotenv==1.2.4
+# 0.0.9 → 0.0.32：修复 DoS 漏洞 CVE-2024-53981（0.0.18 起修复，这里取较新的稳定版）
+python-multipart==0.0.32
+
+# ------------------------------------------------------------------ 数据库 --
+sqlalchemy==2.0.35
+pymysql==1.2.3
+# 仅用于 MySQL 8 的 caching_sha2_password 认证，不涉及自研加解密逻辑；
+# 缺它时 pymysql 连库会直接抛 "cryptography package is required"
+cryptography==50.0.2
+
+# -------------------------------------------------------------------- 认证 --
+pyjwt==2.15.1
+passlib[bcrypt]==1.7.4
+# 锁死 4.0.1：passlib 1.7.4 会读 bcrypt.__about__.__version__，bcrypt>=4.1 已删除该属性，
+# 升级后每次登录都刷一屏 "error reading bcrypt version" 告警（功能仍可用，但日志被污染）
+bcrypt==4.0.1
+
+# ------------------------------------------------------------- HTTP 客户端 --
+httpx==0.27.0
+
+# ---------------------------------------------------------------- 采集/爬虫 --
+DrissionPage==4.1.1.4
+playwright==1.45.0
+# 2.x 才有 `Stealth` 类（stealth_helper.py 用的就是 2.x 的 apply_stealth_sync）；
+# 1.0.6 没有该类 → `from playwright_stealth import Stealth` 直接 ImportError →
+# stealth_helper 静默降级到内置 evasion 脚本，等于装了也没用。
+# 本包为增强项：缺失或导入失败时爬虫照常跑，只少了这层指纹伪装
+playwright-stealth==2.0.3
+# 实习僧字体反爬破解（解析 woff 的 cmap 表建字符映射），import 名是 fontTools
+fonttools==4.67.0
+# 应届生爬虫解析 HTML 用；requests 虽由 tavily/ddgs 间接带入，但代码直接 import，
+# 显式声明，避免哪天上游换了 HTTP 客户端就断
+beautifulsoup4==4.15.0
+requests==2.34.2
+
+# ------------------------------------------------------------- RAG / 向量库 --
+# 0.5.x → 1.x：0.5.x 依赖 chroma-hnswlib，Python 3.12 无预编译 wheel 且要 MSVC 才能编译，
+# 实际装不上；1.x 移除了该依赖，且能直接读旧库数据格式
+chromadb==1.5.9
+# ⚠ 不要往这里加 sentence-transformers / torch（约 2GB）：embedding 全部走内网 BGE HTTP
+#   （/v1/embeddings，1024 维中文模型），rerank 走 /v1/rerank，本地不加载任何模型。
+#   装了它只会让 ChromaDB 的内置 embedding 悄悄生效，把中文库变成 384 维英文向量
+
+# ------------------------------------------------- 城市择居（LangGraph 多智能体）--
+# 这一组必须三个一起锁（langgraph + langchain-core + langchain-openai）：
+# 用 >= 时 pip 会优先满足 langchain-core 的最高版本，从而把 langchain-openai 退回旧版，
+# 两台机器装出两套组合（实测过：core 1.7.0+openai 1.6.0 vs core 1.6.12+openai 1.7.2），
+# 排查成本全在"我这儿是好的"上。下面这套是跑通 advisor 全流程的实测组合，升级请整组验证
+langgraph==1.2.16
+langchain-openai==1.7.2
+langchain-core==1.6.12
+# DuckDuckGo 搜索（免 key）：新包名 ddgs，旧 duckduckgo_search 已在 search.py 里做降级分支
+ddgs==9.16.0
+# 修 LLM 输出的脏 JSON（推理模型经常漏逗号/带注释），能把残缺串补回合法 JSON
+json-repair==0.64.2
+# conf.yaml 读取（services/advisor/config.py）
+pyyaml==6.0.3
+
+# ---------------------------------------------------------------- 简历解析 --
+pypdf==4.3.1
+python-docx==1.1.0
+# 可选：扫描件/复杂排版 PDF 效果更好。resume_service 按 pypdf → PyPDF2 → pdfplumber 逐级降级，
+# 不装也能解析纯文本 PDF，故默认注释
+# pdfplumber==0.11.4
+
+# ------------------------------------------------------------ 中文分词（BM25）--
+# 稀疏检索的分词器；缺失时 sparse_retriever 降级成字符级切分，中文召回质量明显下降
+jieba==0.42.1
+
+# ------------------------------------------------------- 城市研究搜索源（可选）--
+# .env 里 SEARCH_API=tavily 时使用；缺包或没填 key 会自动降级到 DuckDuckGo
+tavily-python==0.8.5
+
+# ------------------------------------------------------------ 导出（Excel）--
+# export_service.export_excel() 用 pandas + openpyxl 生成 xlsx；缺 pandas 时该接口显式报错
+pandas==2.2.2
+openpyxl==3.1.5
+
+# --------------------------------------------------------- 测试（开发环境用）--
+# 文档里的 `python -m pytest tests -q` 需要它；生产部署可以删掉这一项
+pytest==9.1.1
